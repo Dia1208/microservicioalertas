@@ -58,8 +58,11 @@ public class AlertaController {
     @PutMapping("/{id}")
     public Alerta actualizarAlerta(
             @PathVariable Long id,
-            @Valid @RequestBody Alerta alerta) {
+            @Valid @RequestBody Alerta alerta, jakarta.servlet.http.HttpServletRequest request) {
 
+        if (request.isUserInRole("SUPERVISOR")) {
+            return alertaService.cambiarEstado(id, alerta.getEstado());
+        }
         return alertaService.actualizarAlerta(id, alerta);
     }
 

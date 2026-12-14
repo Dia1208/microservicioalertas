@@ -15,6 +15,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Locale;
+import java.security.SecureRandom;
+import java.util.Base64;
+import com.zaror.microservicioalertas.dto.PerfilRequest;
+import com.zaror.microservicioalertas.dto.RecuperacionRequest;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class ApiUsuarioService implements UserDetailsService {
@@ -52,6 +57,37 @@ public class ApiUsuarioService implements UserDetailsService {
                 .orElseThrow(() -> new UsernameNotFoundException("Usuario no encontrado"));
         return new PerfilUsuario(usuario.getCorreo(), usuario.getRol(), usuario.getNombre(),
                 usuario.getTelefono(), usuario.getDireccion());
+    }
+
+    @Transactional
+    public PerfilUsuario editar(String correo, PerfilRequest datos) {
+        ApiUsuario usuario = usuarios.findForUpdateByCorreo(normalizar(correo)).orElseThrow();
+        usuario.setNombre(datos.nombre());
+        usuario.setTelefono(datos.telefono());
+        usuario.setDireccion(datos.direccion());
+        return perfil(correo);
+    }
+
+    @Transactional
+    public String generarCodigo(String correo) {
+        ApiUsuario usuario = usuarios.findForUpdateByCorreo(normalizar(correo)).orElseThrow();
+        byte[] bytes = new byte[24];
+        new SecureRandom().nextBytes(bytes);
+        String codigo = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+        usuario.setCodigoHash(encoder.encode(codigo));
+        return codigo;
+    }
+
+    @Transactional
+    public void restablecer(RecuperacionRequest datos) {
+        var error = new ResponseStatusException(HttpStatus.BAD_REQUEST, "Código inválido");
+        ApiUsuario usuario = usuarios.findForUpdateByCorreo(normalizar(datos.correo()))
+                .orElseThrow(() -> error);
+        if (usuario.getCodigoHash() == null || !encoder.matches(datos.codigo(), usuario.getCodigoHash())) {
+            throw error;
+        }
+        usuario.setClaveHash(encoder.encode(datos.clave()));
+        usuario.setCodigoHash(null);
     }
 
     @Override

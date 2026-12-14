@@ -33,6 +33,16 @@ public class AlertaService {
         return alertaRepository.save(alerta);
     }
 
+    @org.springframework.transaction.annotation.Transactional
+    public Alerta cambiarEstado(Long id, String estado) {
+        if (!"Activa".equals(estado) && !"Resuelta".equals(estado)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+        Alerta alerta = buscarAlerta(id);
+        alerta.setEstado(estado);
+        return alerta;
+    }
+
     public Alerta actualizarAlerta(Long id, Alerta datos) {
         Alerta alerta = buscarAlerta(id);
         alerta.setTitulo(datos.getTitulo());

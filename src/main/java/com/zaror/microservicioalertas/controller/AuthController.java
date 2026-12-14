@@ -1,6 +1,9 @@
 package com.zaror.microservicioalertas.controller;
 
 import com.zaror.microservicioalertas.dto.PerfilUsuario;
+import com.zaror.microservicioalertas.dto.PerfilRequest;
+import com.zaror.microservicioalertas.dto.RecuperacionRequest;
+import org.springframework.web.bind.annotation.PutMapping;
 import com.zaror.microservicioalertas.dto.RegistroUsuarioRequest;
 import com.zaror.microservicioalertas.service.ApiUsuarioService;
 import jakarta.validation.Valid;
@@ -26,6 +29,22 @@ public class AuthController {
     @ResponseStatus(HttpStatus.CREATED)
     public PerfilUsuario registrar(@Valid @RequestBody RegistroUsuarioRequest solicitud) {
         return usuarios.registrarVecino(solicitud);
+    }
+
+    @PutMapping("/me")
+    public PerfilUsuario editar(Authentication auth, @Valid @RequestBody PerfilRequest datos) {
+        return usuarios.editar(auth.getName(), datos);
+    }
+
+    @PostMapping("/codigo")
+    public java.util.Map<String, String> codigo(Authentication auth) {
+        return java.util.Map.of("codigo", usuarios.generarCodigo(auth.getName()));
+    }
+
+    @PostMapping("/restablecer")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void restablecer(@Valid @RequestBody RecuperacionRequest datos) {
+        usuarios.restablecer(datos);
     }
 
     @GetMapping("/me")

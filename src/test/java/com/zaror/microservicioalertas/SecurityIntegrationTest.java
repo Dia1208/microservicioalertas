@@ -131,6 +131,49 @@ class SecurityIntegrationTest {
                 .andExpect(jsonPath("$.direccion").value("Pasaje Norte"));
     }
 
+    @Test
+    void supervisorSoloCambiaEstado() throws Exception {
+        String auth = basic("alejandro@supervisor.cl");
+        String alerta = """
+                {"titulo":"Robo","descripcion":"Robo en la esquina","tipo":"Robo",
+                 "ubicacion":"Sector norte","estado":"Activa"}
+                """;
+        String respuesta = mvc.perform(post("/alertas").header("Authorization", basic("alejandro@directiva.cl"))
+                        .contentType(MediaType.APPLICATION_JSON).content(alerta))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String ruta = "/alertas/" + com.jayway.jsonpath.JsonPath.<Number>read(respuesta, "$.id");
+        mvc.perform(put(ruta).header("Authorization", auth).contentType(MediaType.APPLICATION_JSON)
+                        .content(alerta.replace("Activa", "Resuelta").replace("Sector norte", "Sector sur")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.estado").value("Resuelta"))
+                .andExpect(jsonPath("$.ubicacion").value("Sector norte"));
+        mvc.perform(delete(ruta).header("Authorization", auth)).andExpect(status().isForbidden());
+        mvc.perform(post("/alertas").header("Authorization", auth).contentType(MediaType.APPLICATION_JSON)
+                .content(alerta)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void perfilYRecuperacionDeUnUso() throws Exception {
+        String correo = "perfil@ejemplo.cl";
+        String auth = basic(correo, "Inicial123");
+        mvc.perform(post("/auth/register").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"correo\":\"perfil@ejemplo.cl\",\"clave\":\"Inicial123\"}"))
+                .andExpect(status().isCreated());
+        mvc.perform(put("/auth/me").header("Authorization", auth).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"nombre\":\"Ana Sur\",\"telefono\":\"911111111\",\"direccion\":\"Calle Sur\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.rol").value("VECINO"));
+        String respuesta = mvc.perform(post("/auth/codigo").header("Authorization", auth))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String codigo = com.jayway.jsonpath.JsonPath.read(respuesta, "$.codigo");
+        String datos = "{\"correo\":\"perfil@ejemplo.cl\",\"codigo\":\"" + codigo + "\",\"clave\":\"Nueva1234\"}";
+        mvc.perform(post("/auth/restablecer").contentType(MediaType.APPLICATION_JSON).content(datos))
+                .andExpect(status().isNoContent());
+        mvc.perform(post("/auth/restablecer").contentType(MediaType.APPLICATION_JSON).content(datos))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/auth/me").header("Authorization", auth)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/auth/me").header("Authorization", basic(correo, "Nueva1234")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.nombre").value("Ana Sur"));
+    }
+
     private String basic(String correo) {
         return basic(correo, "Duoc.2026@");
     }

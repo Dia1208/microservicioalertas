@@ -26,6 +26,10 @@ public class ApiUsuario {
     private String nombre;
     private String telefono;
     private String direccion;
+    private String codigoHash;
+
+    public String getCodigoHash() { return codigoHash; }
+    public void setCodigoHash(String codigoHash) { this.codigoHash = codigoHash; }
 
     public Long getId() { return id; }
     public String getCorreo() { return correo; }

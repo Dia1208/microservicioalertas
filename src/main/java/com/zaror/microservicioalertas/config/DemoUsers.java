@@ -17,6 +17,7 @@ public class DemoUsers {
             @Value("${DEMO_PASSWORD:Duoc.2026@}") String clave) {
         return args -> {
             if (clave.isBlank()) return;
+            guardar(usuarios, encoder, "alejandro@supervisor.cl", "SUPERVISOR", clave);
             guardar(usuarios, encoder, "alejandro@encargado.cl", "ENCARGADO", clave);
             guardar(usuarios, encoder, "alejandro@directiva.cl", "DIRECTIVA", clave);
         };
@@ -24,11 +25,12 @@ public class DemoUsers {
 
     private void guardar(ApiUsuarioRepository usuarios, PasswordEncoder encoder,
                          String correo, String rol, String clave) {
-        ApiUsuario usuario = usuarios.findByCorreo(correo).orElseGet(ApiUsuario::new);
+        if (usuarios.existsByCorreo(correo)) return;
+        ApiUsuario usuario = new ApiUsuario();
         usuario.setCorreo(correo);
         usuario.setClaveHash(encoder.encode(clave));
         usuario.setRol(rol);
-        usuario.setNombre(rol.equals("DIRECTIVA") ? "Alejandro Directiva" : "Alejandro Encargado");
+        usuario.setNombre("Alejandro " + rol.charAt(0) + rol.substring(1).toLowerCase(java.util.Locale.ROOT));
         usuarios.save(usuario);
     }
 }

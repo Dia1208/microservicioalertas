@@ -55,6 +55,9 @@ servidor, el certificado HTTPS y la URL Android antes de generar otra APK.
 | --- | --- | --- |
 | POST | `/auth/register` | Registra un Vecino/a |
 | GET | `/auth/me` | Devuelve correo y rol del usuario autenticado |
+| PUT | `/auth/me` | Edita nombre, teléfono y dirección del usuario autenticado |
+| POST | `/auth/codigo` | Genera un código de respaldo y reemplaza el anterior, con autenticación |
+| POST | `/auth/restablecer` | Recibe correo, codigo y clave; consume el código y devuelve 204 |
 | GET | `/alertas` | Lista alertas |
 | GET | `/alertas/{id}` | Busca por ID |
 | POST | `/alertas` | Crea una alerta |
@@ -97,14 +100,16 @@ La configuración normal de ejecución continúa usando MySQL mediante las varia
 
 ## Cuentas de demostración
 
-Al iniciar el servicio se crean o actualizan estas cuentas para la evaluación académica:
+Al iniciar el servicio se crean solo las cuentas que faltan. Se conservan cambios de perfil y contraseña. Para la recuperación se requiere la columna nullable `usuarios_api.codigo_hash` (VARCHAR 255); Hibernate está configurado con `ddl-auto=update`. Verifica el esquema en una copia de MySQL antes del despliegue. El código se muestra una sola vez y solo se almacena su hash BCrypt.
 
 | Rol | Correo | Contraseña |
 | --- | --- | --- |
 | Encargado/a | `alejandro@encargado.cl` | `Duoc.2026@` |
 | Directiva | `alejandro@directiva.cl` | `Duoc.2026@` |
+| Supervisor | `alejandro@supervisor.cl` | La inicial de demostración |
 
-La contraseña puede cambiarse con la variable `DEMO_PASSWORD`. Las dos cuentas pueden
+`DEMO_PASSWORD` define la contraseña inicial; vacía desactiva la creación de cuentas demo.
+Supervisor consulta alertas, fallas y comunicados; en PUT de alertas solo puede cambiar el estado entre Activa y Resuelta. Encargado/a y Directiva pueden
 consultar, crear, actualizar y eliminar alertas. Encargado/a registra y resuelve fallas;
 Directiva publica comunicados. Los usuarios registrados desde la app reciben únicamente
 el rol Vecino/a y pueden consultar y crear alertas. Los datos anteriores a esta versión
